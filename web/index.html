@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-claude" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></symbol>
+  <symbol id="i-onda" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></symbol>
+  <symbol id="i-voz" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-dia" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></symbol>
+  <symbol id="i-agentes" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="2.5"/><path d="M12 8V4.5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3"/></symbol>
+  <symbol id="i-foco" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+</svg>
+
+<aside id="historico" class="painel" aria-label="Conversas salvas">
+  <div class="marca">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="11" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="4" class="cheio"/></svg>
+    <strong>JARVIS</strong>
+  </div>
+  <button id="nova-conversa" class="botao">Nova conversa</button>
+  <h2>Conversas</h2>
+  <ul id="lista-conversas"></ul>
+  <p id="historico-vazio" class="discreto">Suas conversas aparecem aqui.</p>
+  <div id="hoje">
+    <h2>Hoje</h2>
+    <ul id="lista-hoje"></ul>
+    <p id="hoje-vazio" class="discreto">Nada marcado para hoje.</p>
+  </div>
+  <div id="painel-voz">
+    <h2>Sua voz</h2>
+    <canvas id="onda" aria-hidden="true"></canvas>
+    <p id="situacao" role="status">Microfone desligado</p>
+    <button id="encerrar-voz" class="botao" hidden>Encerrar sessão de voz</button>
+  </div>
+</aside>
+
+<header>
+  <button id="abrir-historico" class="botao so-estreito" aria-expanded="false" aria-controls="historico">Conversas</button>
+  <p id="selo-geral" class="selo-geral">Verificando</p>
+  <p class="relogio"><span id="data"></span><time id="hora"></time></p>
+  <button id="abrir-config" class="botao"><svg><use href="#i-ajustes"/></svg>Configurações de Voz</button>
+</header>
+
+<div id="faixa" role="status" hidden><span id="faixa-texto"></span><button id="faixa-acao" class="botao"></button></div>
+
+<main>
+  <section id="nucleo" class="painel" aria-labelledby="t-nucleo">
+    <h2 id="t-nucleo">Núcleo</h2>
+    <ul>
+      <li id="n-claude"><svg><use href="#i-claude"/></svg><div>Claude<small></small></div></li>
+      <li id="n-eleven"><svg><use href="#i-onda"/></svg><div>ElevenLabs<small></small></div></li>
+      <li id="n-voz"><svg><use href="#i-voz"/></svg><div>Voz<small></small></div></li>
+      <li id="n-mic"><svg><use href="#i-mic"/></svg><div>Microfone<small></small></div></li>
+    </ul>
+  </section>
+
+  <section id="palco" aria-label="Jarvis">
+    <canvas id="esfera" aria-hidden="true"></canvas>
+    <div class="nome"><h1>JARVIS</h1><p id="fase" aria-hidden="true">Em espera</p></div>
+  </section>
+
+  <section id="conversa" class="painel" aria-label="Conversa, tarefas e agenda">
+    <div class="abas" role="tablist">
+      <button role="tab" id="t-conversa" data-aba="conversa" aria-controls="aba-conversa" aria-selected="true">Conversa</button>
+      <button role="tab" id="t-tarefas" data-aba="tarefas" aria-controls="aba-tarefas" aria-selected="false" tabindex="-1">Tarefas<b id="n-tarefas"></b></button>
+      <button role="tab" id="t-agenda" data-aba="agenda" aria-controls="aba-agenda" aria-selected="false" tabindex="-1">Agenda<b id="n-agenda"></b></button>
+    </div>
+    <div id="aba-conversa" class="aba" role="tabpanel" aria-labelledby="t-conversa">
+    <h2 id="titulo">Nova conversa</h2>
+    <div id="mensagens" role="log" aria-live="polite" aria-label="Mensagens" tabindex="0">
+      <div id="vazio">
+        <p><strong>Fale ou escreva.</strong> Para cortar uma resposta em voz alta, é só começar a falar.</p>
+      </div>
+    </div>
+    </div>
+    <div id="aba-tarefas" class="aba" role="tabpanel" aria-labelledby="t-tarefas" hidden>
+      <div id="lista-tarefa" class="itens"></div>
+      <p id="erro-tarefa" class="erro" role="alert" hidden></p>
+      <form id="form-tarefa" class="novo-item">
+        <input name="titulo" maxlength="200" placeholder="Nova tarefa" aria-label="Nova tarefa">
+        <input name="data" type="date" aria-label="Prazo"><input name="hora" type="time" aria-label="Hora">
+        <button type="button" class="botao cancelar" hidden>Cancelar</button><button class="botao principal">Adicionar</button>
+      </form>
+    </div>
+    <div id="aba-agenda" class="aba" role="tabpanel" aria-labelledby="t-agenda" hidden>
+      <button id="permitir-avisos" class="botao">Avisar também fora desta janela</button>
+      <div id="lista-evento" class="itens"></div>
+      <p id="erro-evento" class="erro" role="alert" hidden></p>
+      <form id="form-evento" class="novo-item">
+        <input name="titulo" maxlength="200" placeholder="Novo compromisso" aria-label="Novo compromisso">
+        <input name="data" type="date" required aria-label="Data"><input name="hora" type="time" aria-label="Hora">
+        <button type="button" class="botao cancelar" hidden>Cancelar</button><button class="botao principal">Adicionar</button>
+      </form>
+    </div>
+    <form id="formulario">
+      <textarea id="entrada" rows="1" maxlength="4000" placeholder="Escreva uma mensagem" aria-label="Mensagem"></textarea>
+      <div class="linha-envio">
+        <div class="modos" role="group" aria-label="Modo da conversa">
+          <button type="button" id="modo-texto" aria-pressed="true">Texto</button>
+          <button type="button" id="modo-voz" aria-pressed="false">Voz</button>
+        </div>
+        <button id="parar" type="button" class="botao" hidden>Parar</button>
+        <button id="enviar" class="botao principal">Enviar</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="maquina" class="painel" aria-labelledby="t-maquina">
+    <h2 id="t-maquina">Este computador</h2>
+    <div class="aneis">
+      <div id="a-cpu" class="anel"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="33"/><circle cx="40" cy="40" r="33" class="valor" pathLength="100"/></svg><p>CPU<b>–</b></p></div>
+      <div id="a-ram" class="anel"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="33"/><circle cx="40" cy="40" r="33" class="valor" pathLength="100"/></svg><p>Memória<b>–</b></p></div>
+      <div id="a-disco" class="anel"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="33"/><circle cx="40" cy="40" r="33" class="valor" pathLength="100"/></svg><p>Disco<b>–</b></p></div>
+    </div>
+  </section>
+
+  <section id="memoria" class="painel" aria-labelledby="t-memoria">
+    <h2 id="t-memoria">Histórico em números</h2>
+    <div class="memoria">
+      <canvas id="mapa" aria-hidden="true"></canvas>
+      <dl>
+        <dt>Mensagens</dt><dd id="m-mensagens">–</dd>
+        <dt>Conversas</dt><dd id="m-conversas">–</dd>
+        <dt>Hoje</dt><dd id="m-hoje">–</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="central" class="painel" aria-labelledby="t-central">
+    <div class="titulo-secao"><h2 id="t-central">Agentes</h2><button id="novo-agente" class="botao">Novo</button></div>
+    <ul id="lista-agentes"></ul>
+    <p id="agentes-vazio" class="discreto">Nenhum agente ainda. Diga “Jarvis, cria um agente para estudar C comigo”.</p>
+  </section>
+
+  <section id="comandos" class="painel" aria-labelledby="t-comandos">
+    <h2 id="t-comandos">Comandos rápidos</h2>
+    <button id="c-dia"><svg><use href="#i-dia"/></svg>Planejar meu dia</button>
+    <button id="c-nova"><svg><use href="#i-mais"/></svg>Nova conversa</button>
+    <button id="c-agentes"><svg><use href="#i-agentes"/></svg>Agentes</button>
+    <button id="c-foco" aria-pressed="false"><svg><use href="#i-foco"/></svg><span>Modo foco</span></button>
+  </section>
+</main>
+
+<footer>
+  <button id="microfone" aria-pressed="false">
+    <svg><use href="#i-mic"/></svg>
+    <span><b id="microfone-acao">Falar com Jarvis</b><small id="microfone-dica">Toque para ligar o microfone</small></span>
+  </button>
+</footer>
+
+<dialog id="pedido" aria-labelledby="pedido-titulo">
+  <h2 id="pedido-titulo"></h2>
+  <pre id="pedido-detalhe" tabindex="0"></pre>
+  <p id="pedido-erro" class="erro" role="alert" hidden></p>
+  <div class="acoes">
+    <button id="pedido-negar" class="botao">Não permitir</button>
+    <button id="pedido-edicoes" class="botao">Permitir edições desta ordem</button>
+    <button id="pedido-permitir" class="botao principal">Permitir</button>
+  </div>
+</dialog>
+
+<dialog id="agente" aria-labelledby="agente-nome">
+  <div class="topo-dialogo"><h2 id="agente-nome"></h2><button id="fechar-agente" class="botao">Fechar</button></div>
+  <p id="agente-estado" class="selo"></p>
+  <p id="agente-papel"></p>
+  <p id="agente-pasta" class="discreto"></p>
+  <p id="agente-ordem"></p>
+  <p id="agente-resultado" tabindex="0"></p>
+  <p id="erro-agente" class="erro" role="alert" hidden></p>
+  <form id="form-ordem">
+    <textarea name="ordem" rows="3" maxlength="8000" placeholder="O que ele deve fazer?" aria-label="Ordem para o agente"></textarea>
+    <button class="botao principal">Mandar ordem</button>
+  </form>
+  <div class="acoes"><button id="parar-agente" class="botao">Parar</button><button id="ocultar-agente" class="botao">Tirar da central</button></div>
+</dialog>
+
+<dialog id="agente-novo" aria-labelledby="agente-novo-titulo">
+  <div class="topo-dialogo"><h2 id="agente-novo-titulo">Novo agente</h2><button id="fechar-novo" class="botao">Fechar</button></div>
+  <form id="form-agente">
+    <label>Nome<input name="nome" maxlength="80" required placeholder="Professor de C"></label>
+    <label>O que ele faz<textarea name="papel" rows="4" maxlength="4000" required placeholder="Me ensina C com exercícios curtos e corrige meu código."></textarea></label>
+    <p id="erro-novo" class="erro" role="alert" hidden></p>
+    <button class="botao principal">Criar agente</button>
+  </form>
+</dialog>
+
+<div id="lembrete" role="alert" hidden>
+  <p><strong id="lembrete-titulo"></strong><span id="lembrete-quando"></span></p>
+  <button id="lembrete-feito" class="botao">Concluir</button>
+  <button id="lembrete-adiar" class="botao">Adiar 10 min</button>
+  <button id="lembrete-ok" class="botao principal">Ok</button>
+</div>
+
+<dialog id="config" aria-labelledby="config-titulo">
+  <div class="topo-dialogo">
+    <h2 id="config-titulo">Configurações de Voz</h2>
+    <button id="fechar-config" class="botao">Fechar</button>
+  </div>
+
+  <section>
+    <div class="titulo-secao"><h3>Conta ElevenLabs</h3><span id="selo-elevenlabs" class="selo">Verificando</span></div>
+    <p id="detalhe-elevenlabs" class="discreto"></p>
+    <form class="chave" data-servico="elevenlabs">
+      <label for="chave-elevenlabs">API Key</label>
+      <div class="campo-chave">
+        <input id="chave-elevenlabs" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui">
+        <button class="botao principal">Conectar</button>
+        <button type="button" class="botao remover" hidden>Desconectar</button>
+      </div>
+      <p class="erro" role="alert" hidden></p>
+    </form>
+    <p class="discreto">Crie a chave em <a href="https://elevenlabs.io/app/api/api-keys" target="_blank" rel="noreferrer">elevenlabs.io</a>
+      com acesso a Text to Speech, Speech to Text e Voices (leitura). Ela fica no cofre de credenciais deste computador e não volta para esta página.</p>
+    <button id="verificar" class="botao">Verificar conexão</button>
+  </section>
+
+  <section>
+    <h3>Microfone</h3>
+    <label for="escolha-mic" class="discreto">Qual microfone o Jarvis escuta</label>
+    <select id="escolha-mic"></select>
+    <p id="ajuda-mic" class="discreto">Os nomes aparecem depois que você liga o microfone pela primeira vez.</p>
+  </section>
+
+  <section>
+    <h3>Voz</h3>
+    <label class="alternar"><input type="checkbox" id="resposta-falada"> Falar as respostas no modo voz</label>
+    <div class="linha-busca">
+      <label for="busca-voz">Vozes da sua conta</label>
+      <input id="busca-voz" type="search" placeholder="Buscar por nome ou estilo">
+    </div>
+    <div id="lista-vozes" role="radiogroup" aria-label="Vozes da sua conta"></div>
+    <p class="discreto">Para usar outras vozes da biblioteca, adicione-as em
+      <a href="https://elevenlabs.io/app/voice-library" target="_blank" rel="noreferrer">Voice Library</a> e verifique a conexão de novo.</p>
+    <div id="autorizacao" hidden>
+      <p id="autorizacao-texto"></p>
+      <button id="autorizar" class="botao principal">Tenho autorização</button>
+      <button id="nao-autorizar" class="botao">Cancelar</button>
+    </div>
+
+    <div class="ajustes">
+      <label for="modelo">Qualidade</label>
+      <select id="modelo"></select><output></output>
+      <label for="velocidade">Velocidade</label>
+      <input id="velocidade" type="range" min="0.7" max="1.2" step="0.05"><output for="velocidade"></output>
+      <label for="estabilidade">Estabilidade</label>
+      <input id="estabilidade" type="range" min="0" max="1" step="0.05"><output for="estabilidade"></output>
+      <label for="estilo">Expressão</label>
+      <input id="estilo" type="range" min="0" max="1" step="0.05"><output for="estilo"></output>
+    </div>
+    <p class="discreto">Estabilidade baixa varia mais a entonação. Expressão alta exagera o estilo da voz e pode atrasar a resposta.</p>
+    <button id="testar" class="botao principal">Testar voz</button>
+    <p id="erro-voz" class="erro" role="alert" hidden></p>
+  </section>
+
+  <section>
+    <div class="titulo-secao"><h3>Claude</h3><span id="selo-claude" class="selo">Verificando</span></div>
+    <p id="detalhe-claude" class="discreto"></p>
+    <div role="radiogroup" aria-label="Como o Claude responde" class="escolha">
+      <label><input type="radio" name="cerebro" value="plano"> <span>Pelo meu plano<small>Só para uso pessoal. Usa o Claude Code deste computador e o limite do seu plano, sem créditos.</small></span></label>
+      <label><input type="radio" name="cerebro" value="api"> <span>Pela API<small>Mais rápido, mas gasta créditos comprados à parte.</small></span></label>
+    </div>
+    <form class="chave" data-servico="claude">
+      <label for="chave-claude">Chave da Anthropic</label>
+      <div class="campo-chave">
+        <input id="chave-claude" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui">
+        <button class="botao principal">Conectar</button>
+        <button type="button" class="botao remover" hidden>Desconectar</button>
+      </div>
+      <p class="erro" role="alert" hidden></p>
+    </form>
+    <p id="ajuda-api" class="discreto">Crie a chave em
+      <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noreferrer">platform.claude.com</a>.</p>
+  </section>
+
+  <section>
+    <h3>Uso de hoje</h3>
+    <label for="u-fala">Fala gerada</label><progress id="u-fala" max="100" value="0"></progress><p id="u-fala-texto" class="discreto"></p>
+    <label for="u-mic">Microfone</label><progress id="u-mic" max="100" value="0"></progress><p id="u-mic-texto" class="discreto"></p>
+  </section>
+
+  <section>
+    <h3>Privacidade</h3>
+    <p id="texto-consentimento" class="discreto"></p>
+    <button id="revogar" class="botao" hidden>Retirar autorização do microfone</button>
+  </section>
+</dialog>
+
+<dialog id="consentimento" aria-labelledby="consentimento-titulo">
+  <h2 id="consentimento-titulo">Usar o microfone?</h2>
+  <p>Enquanto o microfone estiver ligado, o áudio vai direto deste navegador para a ElevenLabs, que o transforma em texto. O texto vai para o Claude responder.</p>
+  <p>Este aplicativo não grava áudio. As conversas em texto ficam salvas neste computador, e você pode apagá-las na lista de conversas. A ElevenLabs trata os dados que recebe conforme as
+    <a href="https://elevenlabs.io/privacy-policy" target="_blank" rel="noreferrer">regras de privacidade dela</a>.</p>
+  <div class="acoes">
+    <button id="recusar" class="botao">Agora não</button>
+    <button id="aceitar" class="botao principal">Autorizar e ligar</button>
+  </div>
+</dialog>
+</body>
+</html>
